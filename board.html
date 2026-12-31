@@ -1,0 +1,1108 @@
+<write_file>
+<path>board.html</path>
+<content><!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOARD · Доска объявлений</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+--bg: #faf8f5;
+--ink: #1a1a1a;
+--accent: #c9a961;
+--accent-dark: #8b6914;
+--danger: #c0392b;
+--safe: #2c5f2d;
+--gray: #6b6b6b;
+--light-gray: #e8e4df;
+--paper: #ffffff;
+--sticker-cream: #f5e6d3;
+--sticker-rose: #e8c4c4;
+--sticker-sage: #c4d4c4;
+--sticker-lavender: #d4c4e8;
+--sticker-gold: #f0d4a0;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+font-family: 'Inter', sans-serif;
+background: var(--bg);
+color: var(--ink);
+overflow: hidden;
+}
+/* ===== СЕТКА ===== */
+.layout {
+display: grid;
+grid-template-columns: 220px 1fr 340px;
+grid-template-rows: 70px 1fr;
+height: 100vh;
+gap: 0;
+}
+/* ===== ВЕРХНЯЯ ПОЛОСА ===== */
+.topbar {
+grid-column: 1 / -1;
+background: var(--ink);
+color: #fff;
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding: 0 30px;
+border-bottom: 3px solid var(--accent);
+z-index: 10;
+}
+.topbar-logo {
+font-family: 'Playfair Display', serif;
+font-size: 20px;
+font-weight: 900;
+letter-spacing: 4px;
+}
+.topbar-logo .accent { color: var(--accent); font-style: italic; font-weight: 400; }
+.topbar-meta {
+display: flex;
+gap: 25px;
+font-family: 'JetBrains Mono', monospace;
+font-size: 10px;
+letter-spacing: 2px;
+color: rgba(255,255,255,0.6);
+}
+.topbar-meta .live {
+color: var(--accent);
+display: flex;
+align-items: center;
+gap: 8px;
+font-weight: 700;
+}
+.topbar-meta .live::before {
+content: '';
+width: 8px;
+height: 8px;
+background: var(--accent);
+border-radius: 50%;
+animation: pulse 1.5s infinite;
+}
+@keyframes pulse {
+0%, 100% { opacity: 1; }
+50% { opacity: 0.3; }
+}
+.topbar-stats {
+display: flex;
+gap: 15px;
+font-family: 'JetBrains Mono', monospace;
+font-size: 11px;
+}
+.topbar-stats .stat {
+padding: 6px 14px;
+border: 1px solid rgba(255,255,255,0.2);
+border-radius: 2px;
+}
+.topbar-stats .stat b {
+color: var(--accent);
+font-size: 14px;
+margin-right: 4px;
+}
+/* ===== ЛЕВАЯ НАВИГАЦИЯ ===== */
+.sidebar-nav {
+background: var(--paper);
+border-right: 1px solid var(--light-gray);
+padding: 25px 18px;
+overflow-y: auto;
+}
+.sidebar-nav-title {
+font-family: 'Playfair Display', serif;
+font-size: 11px;
+letter-spacing: 4px;
+color: var(--accent);
+text-transform: uppercase;
+margin-bottom: 25px;
+padding-bottom: 12px;
+border-bottom: 1px solid var(--light-gray);
+}
+.nav-item {
+display: flex;
+align-items: center;
+gap: 12px;
+padding: 12px 10px;
+margin-bottom: 4px;
+cursor: pointer;
+transition: all 0.2s;
+border-left: 2px solid transparent;
+}
+.nav-item:hover {
+background: var(--bg);
+border-left-color: var(--accent);
+}
+.nav-item.active {
+background: var(--ink);
+color: #fff;
+border-left-color: var(--accent);
+}
+.nav-item.active .nav-num { color: var(--accent); }
+.nav-item.active .nav-label { color: #fff; }
+.nav-num {
+font-family: 'Playfair Display', serif;
+font-size: 20px;
+font-weight: 900;
+color: var(--light-gray);
+min-width: 30px;
+transition: color 0.2s;
+}
+.nav-label {
+font-size: 11px;
+font-weight: 600;
+letter-spacing: 1px;
+text-transform: uppercase;
+color: var(--ink);
+transition: color 0.2s;
+}
+.nav-divider {
+height: 1px;
+background: var(--light-gray);
+margin: 15px 0;
+}
+.nav-footer {
+margin-top: 25px;
+padding-top: 15px;
+border-top: 1px solid var(--light-gray);
+font-family: 'JetBrains Mono', monospace;
+font-size: 9px;
+color: var(--gray);
+letter-spacing: 1px;
+line-height: 1.6;
+}
+/* ===== ЦЕНТРАЛЬНАЯ ДОСКА ===== */
+.board-main {
+background: var(--bg);
+padding: 20px;
+overflow: hidden;
+position: relative;
+}
+.board-frame {
+width: 100%;
+height: 100%;
+background: var(--paper);
+border: 1px solid var(--light-gray);
+position: relative;
+overflow: hidden;
+box-shadow: inset 0 0 0 8px var(--bg), inset 0 0 0 9px var(--light-gray);
+}
+.board-frame::before {
+content: '';
+position: absolute;
+inset: 0;
+background-image: radial-gradient(circle, rgba(0,0,0,0.03) 1px, transparent 1px);
+background-size: 16px 16px;
+pointer-events: none;
+}
+.board-header-inside {
+position: absolute;
+top: 15px;
+left: 25px;
+right: 25px;
+display: flex;
+justify-content: space-between;
+align-items: flex-start;
+z-index: 5;
+pointer-events: none;
+}
+.board-masthead {
+font-family: 'Playfair Display', serif;
+}
+.board-masthead .issue {
+font-family: 'JetBrains Mono', monospace;
+font-size: 10px;
+letter-spacing: 3px;
+color: var(--accent);
+text-transform: uppercase;
+margin-bottom: 6px;
+}
+.board-masthead h1 {
+font-size: 28px;
+font-weight: 900;
+line-height: 1;
+letter-spacing: -1px;
+}
+.board-masthead h1 .italic {
+font-style: italic;
+font-weight: 400;
+color: var(--accent);
+}
+.board-masthead .subtitle {
+font-size: 11px;
+color: var(--gray);
+letter-spacing: 2px;
+text-transform: uppercase;
+margin-top: 6px;
+}
+.board-date {
+font-family: 'JetBrains Mono', monospace;
+font-size: 10px;
+letter-spacing: 2px;
+color: var(--gray);
+text-align: right;
+text-transform: uppercase;
+line-height: 1.6;
+}
+.stickers-area {
+position: absolute;
+inset: 110px 25px 25px 25px;
+overflow: auto;
+}
+.stickers-area::-webkit-scrollbar { width: 6px; }
+.stickers-area::-webkit-scrollbar-track { background: transparent; }
+.stickers-area::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 3px; }
+.stickers-inner {
+position: relative;
+width: 100%;
+height: 100%;
+min-height: 400px;
+}
+/* ===== СТИКЕРЫ ===== */
+.sticker {
+position: absolute;
+width: 210px;
+min-height: 150px;
+padding: 18px 16px 26px;
+cursor: grab;
+transition: transform 0.2s, box-shadow 0.2s;
+animation: stickerDrop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+user-select: none;
+transform: rotate(var(--rot, 0deg));
+box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+border: 1px solid rgba(0,0,0,0.05);
+}
+@keyframes stickerDrop {
+0% { opacity: 0; transform: scale(0.3) rotate(-45deg) translateY(-200px); }
+60% { transform: scale(1.1) rotate(8deg); }
+100% { opacity: 1; transform: scale(1) rotate(var(--rot, 0deg)); }
+}
+.sticker:hover {
+transform: scale(1.05) rotate(0deg) !important;
+box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+z-index: 100 !important;
+}
+.sticker.dragging {
+cursor: grabbing;
+transform: scale(1.08) rotate(0deg) !important;
+z-index: 1000 !important;
+}
+.sticker.cream { background: var(--sticker-cream); }
+.sticker.rose { background: var(--sticker-rose); }
+.sticker.sage { background: var(--sticker-sage); }
+.sticker.lavender { background: var(--sticker-lavender); }
+.sticker.gold { background: var(--sticker-gold); }
+/* Гвоздик */
+.sticker::before {
+content: '';
+position: absolute;
+top: -9px;
+left: 50%;
+transform: translateX(-50%);
+width: 18px;
+height: 18px;
+background: radial-gradient(circle at 30% 30%, #fff, var(--accent) 40%, var(--accent-dark) 100%);
+border-radius: 50%;
+box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+z-index: 5;
+}
+.sticker-author {
+font-family: 'JetBrains Mono', monospace;
+font-size: 9px;
+font-weight: 700;
+text-transform: uppercase;
+letter-spacing: 2px;
+color: rgba(26,26,26,0.6);
+margin-bottom: 8px;
+display: flex;
+align-items: center;
+gap: 6px;
+}
+.sticker-author .pin-badge {
+background: var(--ink);
+color: var(--accent);
+padding: 2px 6px;
+font-size: 8px;
+letter-spacing: 1px;
+}
+.sticker-category {
+font-family: 'JetBrains Mono', monospace;
+font-size: 9px;
+font-weight: 700;
+letter-spacing: 2px;
+text-transform: uppercase;
+color: rgba(26,26,26,0.5);
+margin-bottom: 8px;
+padding-bottom: 6px;
+border-bottom: 1px solid rgba(26,26,26,0.1);
+}
+.sticker-text {
+font-family: 'Playfair Display', serif;
+font-size: 15px;
+line-height: 1.4;
+color: var(--ink);
+word-break: break-word;
+font-weight: 400;
+}
+.sticker-footer {
+position: absolute;
+bottom: 8px;
+left: 16px;
+right: 16px;
+display: flex;
+justify-content: space-between;
+align-items: center;
+font-family: 'JetBrains Mono', monospace;
+font-size: 9px;
+color: rgba(26,26,26,0.5);
+letter-spacing: 1px;
+}
+.sticker-likes {
+display: flex;
+align-items: center;
+gap: 4px;
+background: rgba(255,255,255,0.6);
+padding: 3px 8px;
+border-radius: 2px;
+cursor: pointer;
+transition: all 0.2s;
+border: none;
+font-family: 'JetBrains Mono', monospace;
+font-size: 10px;
+font-weight: 700;
+color: var(--ink);
+}
+.sticker-likes:hover { background: rgba(255,255,255,0.9); }
+.sticker-likes.liked { background: var(--ink); color: var(--accent); }
+/* Пустое состояние */
+.empty-state {
+position: absolute;
+top: 50%;
+left: 50%;
+transform: translate(-50%, -50%);
+text-align: center;
+color: var(--gray);
+pointer-events: none;
+z-index: 5;
+}
+.empty-state .emoji {
+font-size: 60px;
+margin-bottom: 20px;
+display: block;
+opacity: 0.3;
+}
+.empty-state h3 {
+font-family: 'Playfair Display', serif;
+font-size: 28px;
+font-weight: 900;
+margin-bottom: 10px;
+color: var(--ink);
+}
+.empty-state h3 .italic { font-style: italic; font-weight: 400; color: var(--accent); }
+.empty-state p {
+font-size: 12px;
+color: var(--gray);
+letter-spacing: 2px;
+text-transform: uppercase;
+}
+/* ===== ПРАВАЯ ПАНЕЛЬ ===== */
+.right-panel {
+background: var(--paper);
+border-left: 1px solid var(--light-gray);
+padding: 25px 20px;
+overflow-y: auto;
+display: flex;
+flex-direction: column;
+gap: 20px;
+}
+.right-panel::-webkit-scrollbar { width: 4px; }
+.right-panel::-webkit-scrollbar-thumb { background: var(--accent); }
+.panel-block {
+padding-bottom: 20px;
+border-bottom: 1px solid var(--light-gray);
+}
+.panel-block:last-child { border-bottom: none; }
+.panel-label {
+font-family: 'JetBrains Mono', monospace;
+font-size: 10px;
+letter-spacing: 3px;
+color: var(--accent);
+text-transform: uppercase;
+margin-bottom: 12px;
+display: flex;
+align-items: center;
+gap: 8px;
+}
+.panel-label::before {
+content: '';
+width: 20px;
+height: 1px;
+background: var(--accent);
+}
+.form-group { margin-bottom: 10px; }
+.form-label {
+display: block;
+font-size: 10px;
+font-weight: 700;
+letter-spacing: 2px;
+text-transform: uppercase;
+color: var(--gray);
+margin-bottom: 5px;
+}
+.form-input, .form-textarea, .form-select {
+width: 100%;
+padding: 9px 11px;
+background: var(--bg);
+border: 1px solid var(--light-gray);
+font-family: 'Inter', sans-serif;
+font-size: 13px;
+color: var(--ink);
+outline: none;
+transition: all 0.2s;
+}
+.form-input:focus, .form-textarea:focus, .form-select:focus {
+border-color: var(--ink);
+background: #fff;
+}
+.form-textarea { min-height: 65px; resize: vertical; font-family: 'Playfair Display', serif; font-size: 14px; }
+.form-select {
+cursor: pointer;
+appearance: none;
+background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' fill='%231a1a1a' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+background-repeat: no-repeat;
+background-position: right 12px center;
+padding-right: 30px;
+}
+.color-row { display: flex; gap: 8px; }
+.color-dot {
+width: 26px;
+height: 26px;
+border-radius: 50%;
+cursor: pointer;
+border: 2px solid transparent;
+transition: all 0.2s;
+}
+.color-dot:hover { transform: scale(1.15); }
+.color-dot.selected {
+border-color: var(--ink);
+transform: scale(1.2);
+box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink);
+}
+.color-dot.c-cream { background: var(--sticker-cream); }
+.color-dot.c-rose { background: var(--sticker-rose); }
+.color-dot.c-sage { background: var(--sticker-sage); }
+.color-dot.c-lavender { background: var(--sticker-lavender); }
+.color-dot.c-gold { background: var(--sticker-gold); }
+.pin-toggle {
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 9px 11px;
+background: var(--bg);
+border: 1px solid var(--light-gray);
+cursor: pointer;
+transition: all 0.2s;
+margin-bottom: 10px;
+}
+.pin-toggle:hover { border-color: var(--ink); }
+.pin-toggle.active {
+background: var(--ink);
+color: var(--accent);
+border-color: var(--ink);
+}
+.pin-toggle-label {
+font-size: 11px;
+font-weight: 700;
+letter-spacing: 2px;
+text-transform: uppercase;
+}
+.pin-switch {
+width: 32px;
+height: 16px;
+background: var(--light-gray);
+border-radius: 999px;
+position: relative;
+transition: all 0.2s;
+}
+.pin-switch::after {
+content: '';
+position: absolute;
+top: 2px;
+left: 2px;
+width: 12px;
+height: 12px;
+background: #fff;
+border-radius: 50%;
+transition: all 0.2s;
+}
+.pin-toggle.active .pin-switch { background: var(--accent); }
+.pin-toggle.active .pin-switch::after { left: 18px; }
+.btn-submit {
+width: 100%;
+padding: 13px;
+background: var(--ink);
+color: #fff;
+border: none;
+font-family: 'Inter', sans-serif;
+font-size: 11px;
+font-weight: 700;
+letter-spacing: 3px;
+text-transform: uppercase;
+cursor: pointer;
+transition: all 0.3s;
+margin-top: 8px;
+}
+.btn-submit:hover {
+background: var(--accent);
+color: var(--ink);
+}
+.btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+/* QR блок */
+.qr-block { text-align: center; }
+.qr-box {
+background: #fff;
+padding: 10px;
+display: inline-block;
+border: 1px solid var(--light-gray);
+margin-bottom: 10px;
+}
+.qr-box img { display: block; width: 120px; height: 120px; }
+.qr-url-input {
+width: 100%;
+padding: 8px 10px;
+background: var(--bg);
+border: 1px solid var(--light-gray);
+font-family: 'JetBrains Mono', monospace;
+font-size: 10px;
+color: var(--ink);
+outline: none;
+margin-bottom: 8px;
+word-break: break-all;
+}
+.qr-hint {
+font-size: 10px;
+color: var(--gray);
+line-height: 1.5;
+margin-bottom: 8px;
+font-style: italic;
+}
+.btn-regen {
+padding: 7px 14px;
+background: transparent;
+border: 1px solid var(--ink);
+color: var(--ink);
+font-family: 'Inter', sans-serif;
+font-size: 10px;
+font-weight: 700;
+letter-spacing: 2px;
+text-transform: uppercase;
+cursor: pointer;
+transition: all 0.2s;
+}
+.btn-regen:hover {
+background: var(--ink);
+color: #fff;
+}
+/* Toast */
+.toast {
+position: fixed;
+top: 90px;
+left: 50%;
+transform: translateX(-50%) translateY(-200px);
+background: var(--ink);
+color: var(--accent);
+padding: 12px 24px;
+font-family: 'JetBrains Mono', monospace;
+font-size: 12px;
+font-weight: 700;
+letter-spacing: 2px;
+z-index: 9999;
+transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+border-left: 3px solid var(--accent);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+/* Адаптив */
+@media (max-width: 1100px) {
+.layout {
+grid-template-columns: 1fr;
+grid-template-rows: 60px auto 1fr auto;
+height: auto;
+overflow: auto;
+}
+body { overflow: auto; }
+.sidebar-nav {
+display: flex;
+gap: 8px;
+overflow-x: auto;
+padding: 12px 15px;
+border-right: none;
+border-bottom: 1px solid var(--light-gray);
+}
+.sidebar-nav-title { display: none; }
+.nav-item { white-space: nowrap; margin-bottom: 0; padding: 10px 12px; }
+.nav-divider, .nav-footer { display: none; }
+.board-main { min-height: 60vh; }
+.right-panel { border-left: none; border-top: 1px solid var(--light-gray); }
+}
+@media (max-width: 600px) {
+.topbar { padding: 0 15px; flex-wrap: wrap; gap: 8px; }
+.topbar-meta { display: none; }
+.board-masthead h1 { font-size: 22px; }
+.sticker { width: 170px; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<!-- ВЕРХНЯЯ ПОЛОСА -->
+<div class="topbar">
+<div class="topbar-logo">BOARD<span class="accent">·</span>ПОВЕДЕНИЕ</div>
+<div class="topbar-meta">
+<span class="live">LIVE</span>
+<span>КУЛЬТУРА ПОВЕДЕНИЯ</span>
+<span>ДЕКАБРЬ 2026</span>
+</div>
+<div class="topbar-stats">
+<div class="stat"><b id="onlineCount">1</b>ONLINE</div>
+<div class="stat"><b id="postsCount">0</b>POSTS</div>
+<div class="stat" id="modeChip" style="display:none; border-color: var(--accent);"><b>OFF</b>MODE</div>
+</div>
+</div>
+<!-- ЛЕВАЯ НАВИГАЦИЯ -->
+<div class="sidebar-nav">
+<div class="sidebar-nav-title">— Содержание —</div>
+<div class="nav-item active" data-section="board">
+<div class="nav-num">01</div>
+<div class="nav-label">Доска</div>
+</div>
+<div class="nav-item" data-section="create">
+<div class="nav-num">02</div>
+<div class="nav-label">Создать</div>
+</div>
+<div class="nav-item" data-section="qr">
+<div class="nav-num">03</div>
+<div class="nav-label">QR-код</div>
+</div>
+<div class="nav-item" data-section="about">
+<div class="nav-num">04</div>
+<div class="nav-label">О проекте</div>
+</div>
+<div class="nav-divider"></div>
+<div class="nav-item" id="clearNav" style="display:none;">
+<div class="nav-num">⚠</div>
+<div class="nav-label">Очистить</div>
+</div>
+<div class="nav-footer">
+МГКИМ · 2026<br>
+Правила внутреннего распорядка<br>
+© КУРАТОРСКИЙ ЧАС
+</div>
+</div>
+<!-- ЦЕНТРАЛЬНАЯ ДОСКА -->
+<div class="board-main">
+<div class="board-frame">
+<div class="board-header-inside">
+<div class="board-masthead" id="secretHeader" style="cursor: pointer;">
+<div class="issue">— Выпуск № 01 —</div>
+<h1>Доска <span class="italic">объявлений</span></h1>
+<div class="subtitle">Культура поведения учащихся</div>
+</div>
+<div class="board-date">
+<div id="currentDate"></div>
+<div style="margin-top: 4px;">LIVE EDITION</div>
+</div>
+</div>
+<div class="stickers-area">
+<div class="stickers-inner" id="stickersContainer">
+<div class="empty-state" id="emptyState">
+<span class="emoji">📌</span>
+<h3>Доска <span class="italic">пуста</span></h3>
+<p>Будь первым · Создай стикер →</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ПРАВАЯ ПАНЕЛЬ -->
+<div class="right-panel">
+<!-- ФОРМА -->
+<div class="panel-block" id="panel-create">
+<div class="panel-label">Новый стикер</div>
+<div class="form-group">
+<label class="form-label">Имя / ник</label>
+<input type="text" class="form-input" id="authorInput" placeholder="Твой ник" maxlength="20">
+</div>
+<div class="form-group">
+<label class="form-label">Категория</label>
+<select class="form-select" id="categorySelect">
+<option value="Общее">📌 Общее</option>
+<option value="Вопрос">❓ Вопрос</option>
+<option value="Идея">💡 Идея</option>
+<option value="Объявление">📣 Объявление</option>
+<option value="Благодарность">🙏 Благодарность</option>
+<option value="Отзыв">⭐ Отзыв</option>
+</select>
+</div>
+<div class="form-group">
+<label class="form-label">Цвет</label>
+<div class="color-row">
+<div class="color-dot c-cream selected" data-color="cream"></div>
+<div class="color-dot c-rose" data-color="rose"></div>
+<div class="color-dot c-sage" data-color="sage"></div>
+<div class="color-dot c-lavender" data-color="lavender"></div>
+<div class="color-dot c-gold" data-color="gold"></div>
+</div>
+</div>
+<div class="pin-toggle" id="pinToggle">
+<div class="pin-toggle-label">📌 Закрепить</div>
+<div class="pin-switch"></div>
+</div>
+<div class="form-group">
+<label class="form-label">Текст</label>
+<textarea class="form-textarea" id="textInput" placeholder="Что хочешь сказать?" maxlength="200"></textarea>
+</div>
+<button class="btn-submit" id="submitBtn">Прикрепить →</button>
+</div>
+<!-- QR -->
+<div class="panel-block qr-block" id="panel-qr">
+<div class="panel-label" style="justify-content: center;">QR для друзей</div>
+<div class="qr-box">
+<img src="" alt="QR" id="qrCodeImg">
+</div>
+<input type="text" class="qr-url-input" id="qrUrlInput" placeholder="Ссылка на GitHub Pages">
+<div class="qr-hint">QR работает только если сайт в интернете. Локальные file:// ссылки не сканируются.</div>
+<button class="btn-regen" id="regenBtn">Обновить QR</button>
+</div>
+<!-- О ПРОЕКТЕ -->
+<div class="panel-block" id="panel-about">
+<div class="panel-label">О проекте</div>
+<div style="font-size: 12px; line-height: 1.7; color: var(--gray);">
+<p style="margin-bottom: 10px;"><b style="color: var(--ink);">Доска объявлений</b> — интерактивное пространство для обмена мнениями в рамках кураторского часа.</p>
+<p style="margin-bottom: 10px;">Стикеры сохраняются в реальном времени. Все видят сообщения друг друга мгновенно.</p>
+<p style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--accent); letter-spacing: 1px;">
+🔒 ОЧИСТКА: 2 КЛИКА ПО ЗАГОЛОВКУ → ПАРОЛЬ
+</p>
+</div>
+</div>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script>
+// ===== КОНФИГУРАЦИЯ =====
+const firebaseConfig = {
+apiKey: "AIzaSyB1LjFlueYVdN9iIck8UuGEatWf3GewgeA",
+authDomain: "umniki-board.firebaseapp.com",
+databaseURL: "https://umniki-board-default-rtdb.europe-west1.firebasedatabase.app",
+projectId: "umniki-board",
+storageBucket: "umniki-board.firebasestorage.app",
+messagingSenderId: "291878848891",
+appId: "1:291878848891:web:b8afc09c7add4d3f52d5de"
+};
+const LS_KEY = 'behavior_board_posts';
+let useFirebase = false;
+let db = null, postsRef = null, presenceRef = null;
+try {
+if (typeof firebase !== 'undefined' && firebaseConfig.apiKey && !firebaseConfig.apiKey.includes('ВСТАВЬ')) {
+firebase.initializeApp(firebaseConfig);
+db = firebase.database();
+postsRef = db.ref('posts');
+presenceRef = db.ref('presence');
+useFirebase = true;
+}
+} catch (e) {
+console.warn('Firebase недоступен:', e);
+useFirebase = false;
+}
+if (!useFirebase || window.location.protocol === 'file:') {
+document.getElementById('modeChip').style.display = 'block';
+if (window.location.protocol === 'file:') useFirebase = false;
+}
+// ===== СОСТОЯНИЕ =====
+let postsData = {};
+let selectedColor = 'cream';
+let isPinned = false;
+let currentUser = localStorage.getItem('board_user') || '';
+let userId = localStorage.getItem('board_userid');
+if (!userId) { userId = 'user_' + Math.random().toString(36).substr(2, 9); localStorage.setItem('board_userid', userId); }
+document.getElementById('authorInput').value = currentUser;
+// Дата
+document.getElementById('currentDate').textContent = new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase();
+// ===== ЭЛЕМЕНТЫ =====
+const container = document.getElementById('stickersContainer');
+const emptyState = document.getElementById('emptyState');
+const toast = document.getElementById('toast');
+// ===== TOAST =====
+function showToast(text) {
+toast.textContent = text;
+toast.classList.add('show');
+setTimeout(() => toast.classList.remove('show'), 2500);
+}
+// ===== НАВИГАЦИЯ =====
+document.querySelectorAll('.nav-item[data-section]').forEach(item => {
+item.addEventListener('click', () => {
+document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+item.classList.add('active');
+const section = item.dataset.section;
+if (section === 'board') {
+document.querySelector('.board-main').scrollIntoView({ behavior: 'smooth' });
+} else if (section === 'create') {
+document.getElementById('panel-create').scrollIntoView({ behavior: 'smooth', block: 'center' });
+} else if (section === 'qr') {
+document.getElementById('panel-qr').scrollIntoView({ behavior: 'smooth', block: 'center' });
+} else if (section === 'about') {
+document.getElementById('panel-about').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+});
+});
+// ===== QR-КОД =====
+function updateQR() {
+const url = document.getElementById('qrUrlInput').value.trim() || window.location.href;
+if (url && url.startsWith('http')) {
+document.getElementById('qrCodeImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&margin=8&data=' + encodeURIComponent(url);
+} else {
+document.getElementById('qrCodeImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&margin=8&data=' + encodeURIComponent('https://github.com');
+}
+}
+const savedUrl = localStorage.getItem('board_public_url');
+if (savedUrl) document.getElementById('qrUrlInput').value = savedUrl;
+if (window.location.href.startsWith('http')) document.getElementById('qrUrlInput').value = window.location.href;
+updateQR();
+document.getElementById('regenBtn').addEventListener('click', () => {
+const url = document.getElementById('qrUrlInput').value.trim();
+if (url && url.startsWith('http')) {
+localStorage.setItem('board_public_url', url);
+showToast('QR ОБНОВЛЁН');
+} else {
+showToast('ВВЕДИТЕ ССЫЛКУ HTTPS://');
+}
+updateQR();
+});
+// ===== ЦВЕТА =====
+document.querySelectorAll('.color-dot').forEach(dot => {
+dot.addEventListener('click', () => {
+document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('selected'));
+dot.classList.add('selected');
+selectedColor = dot.dataset.color;
+});
+});
+document.getElementById('pinToggle').addEventListener('click', function() {
+isPinned = !isPinned;
+this.classList.toggle('active', isPinned);
+});
+// ===== ХРАНИЛИЩЕ =====
+function loadLocalPosts() {
+try { const d = JSON.parse(localStorage.getItem(LS_KEY)); return d && typeof d === 'object' ? d : {}; }
+catch(e) { return {}; }
+}
+function saveLocalPosts() { try { localStorage.setItem(LS_KEY, JSON.stringify(postsData)); } catch(e) {} }
+// ===== ЗАГРУЗКА ПОСТОВ =====
+if (useFirebase) {
+postsRef.on('child_added', (snapshot) => {
+const post = snapshot.val(); postsData[snapshot.key] = post;
+renderSticker(snapshot.key, post, true); updateCounts();
+});
+postsRef.on('child_changed', (snapshot) => { postsData[snapshot.key] = snapshot.val(); updateSticker(snapshot.key, snapshot.val()); updateCounts(); });
+postsRef.on('child_removed', (snapshot) => {
+delete postsData[snapshot.key];
+const el = document.getElementById('sticker-' + snapshot.key); if (el) el.remove();
+updateCounts();
+});
+const userRef = presenceRef.child(userId);
+userRef.set({ online: true, lastSeen: Date.now() });
+userRef.onDisconnect().remove();
+setInterval(() => userRef.update({ lastSeen: Date.now() }), 10000);
+presenceRef.on('value', (snapshot) => {
+const users = snapshot.val() || {}; const now = Date.now();
+const online = Object.values(users).filter(u => now - u.lastSeen < 30000).length;
+document.getElementById('onlineCount').textContent = Math.max(1, online);
+});
+} else {
+postsData = loadLocalPosts();
+Object.keys(postsData).forEach(id => renderSticker(id, postsData[id], false));
+setInterval(() => {
+postsData = loadLocalPosts();
+container.querySelectorAll('.sticker').forEach(el => el.remove());
+Object.keys(postsData).forEach(id => renderSticker(id, postsData[id], false));
+updateCounts();
+}, 2000);
+}
+function updateCounts() {
+const count = Object.keys(postsData).length;
+document.getElementById('postsCount').textContent = count;
+if (emptyState) emptyState.style.display = count === 0 ? 'block' : 'none';
+}
+// ===== ДОБАВЛЕНИЕ =====
+document.getElementById('submitBtn').addEventListener('click', addPost);
+function addPost() {
+const author = document.getElementById('authorInput').value.trim() || 'Аноним';
+const text = document.getElementById('textInput').value.trim();
+const category = document.getElementById('categorySelect').value;
+if (!text) { showToast('НАПИШИ ТЕКСТ'); return; }
+const btn = document.getElementById('submitBtn');
+btn.disabled = true; btn.textContent = 'КРЕПИМ...';
+const maxX = Math.max(200, container.offsetWidth - 230);
+const maxY = Math.max(200, container.offsetHeight - 170);
+const x = 20 + Math.floor(Math.random() * maxX);
+const y = 20 + Math.floor(Math.random() * maxY);
+const rot = (Math.random() - 0.5) * 14;
+const newPost = { author, text, category, color: selectedColor, pinned: isPinned, x, y, rotation: rot, likes: 0, likedBy: {}, timestamp: Date.now(), date: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) };
+if (useFirebase) {
+postsRef.push(newPost).then(() => {
+document.getElementById('textInput').value = '';
+localStorage.setItem('board_user', author);
+btn.disabled = false; btn.textContent = 'ПРИКРЕПИТЬ →';
+showToast('СТИКЕР ДОБАВЛЕН');
+}).catch(err => { alert('Ошибка: ' + err.message); btn.disabled = false; btn.textContent = 'ПРИКРЕПИТЬ →'; });
+} else {
+const id = 'local_' + Date.now();
+postsData[id] = newPost; saveLocalPosts();
+renderSticker(id, newPost, false); updateCounts();
+document.getElementById('textInput').value = '';
+localStorage.setItem('board_user', author);
+btn.disabled = false; btn.textContent = 'ПРИКРЕПИТЬ →';
+showToast('СТИКЕР ДОБАВЛЕН');
+}
+}
+// ===== РЕНДЕР =====
+function renderSticker(id, post, isNew) {
+const old = document.getElementById('sticker-' + id); if (old) old.remove();
+if (emptyState) emptyState.style.display = 'none';
+const sticker = document.createElement('div');
+sticker.className = 'sticker ' + (post.color || 'cream');
+sticker.id = 'sticker-' + id;
+sticker.style.setProperty('--rot', (post.rotation || 0) + 'deg');
+sticker.style.left = (post.x || 20) + 'px';
+sticker.style.top = (post.y || 20) + 'px';
+if (post.pinned) sticker.style.zIndex = 50;
+const isLiked = post.likedBy && post.likedBy[userId];
+sticker.innerHTML =
+'<div class="sticker-author">' + escapeHtml(post.author) + (post.pinned ? '<span class="pin-badge">PIN</span>' : '') + '</div>' +
+'<div class="sticker-category">' + getCategoryEmoji(post.category) + ' · ' + post.category + '</div>' +
+'<div class="sticker-text">' + escapeHtml(post.text) + '</div>' +
+'<div class="sticker-footer"><span>' + (post.date || '') + '</span>' +
+'<button class="sticker-likes ' + (isLiked ? 'liked' : '') + '" onclick="event.stopPropagation(); toggleLike(\'' + id + '\')">★ ' + (post.likes || 0) + '</button></div>';
+makeDraggable(sticker, id);
+container.appendChild(sticker);
+if (isNew && post.author !== currentUser) showToast('НОВЫЙ СТИКЕР: ' + post.author.toUpperCase());
+}
+function updateSticker(id, post) {
+const el = document.getElementById('sticker-' + id);
+if (!el) { renderSticker(id, post, false); return; }
+el.className = 'sticker ' + (post.color || 'cream');
+el.style.setProperty('--rot', (post.rotation || 0) + 'deg');
+el.style.left = (post.x || 0) + 'px';
+el.style.top = (post.y || 0) + 'px';
+el.style.zIndex = post.pinned ? 50 : 10;
+const isLiked = post.likedBy && post.likedBy[userId];
+const likeBtn = el.querySelector('.sticker-likes');
+if (likeBtn) { likeBtn.className = 'sticker-likes ' + (isLiked ? 'liked' : ''); likeBtn.innerHTML = '★ ' + (post.likes || 0); }
+}
+// ===== DRAG & DROP =====
+function makeDraggable(el, id) {
+let isDragging = false, startX, startY, origX, origY;
+const onStart = (e) => {
+if (e.target.classList.contains('sticker-likes')) return;
+isDragging = true; el.classList.add('dragging');
+const cx = e.touches ? e.touches[0].clientX : e.clientX;
+const cy = e.touches ? e.touches[0].clientY : e.clientY;
+startX = cx; startY = cy;
+origX = parseInt(el.style.left) || 0; origY = parseInt(el.style.top) || 0;
+if (e.cancelable) e.preventDefault();
+};
+const onMove = (e) => {
+if (!isDragging) return;
+const cx = e.touches ? e.touches[0].clientX : e.clientX;
+const cy = e.touches ? e.touches[0].clientY : e.clientY;
+el.style.left = (origX + cx - startX) + 'px';
+el.style.top = (origY + cy - startY) + 'px';
+};
+const onEnd = () => {
+if (!isDragging) return;
+isDragging = false; el.classList.remove('dragging');
+const newX = parseInt(el.style.left) || 0; const newY = parseInt(el.style.top) || 0;
+if (useFirebase) { postsRef.child(id).update({ x: newX, y: newY }); }
+else { if (postsData[id]) { postsData[id].x = newX; postsData[id].y = newY; saveLocalPosts(); } }
+};
+el.addEventListener('mousedown', onStart);
+document.addEventListener('mousemove', onMove);
+document.addEventListener('mouseup', onEnd);
+el.addEventListener('touchstart', onStart, { passive: false });
+document.addEventListener('touchmove', onMove, { passive: false });
+document.addEventListener('touchend', onEnd);
+}
+// ===== ЛАЙК =====
+window.toggleLike = function(postId) {
+const post = postsData[postId]; if (!post) return;
+const likedBy = post.likedBy || {}; const isLiked = likedBy[userId];
+const newLikes = (post.likes || 0) + (isLiked ? -1 : 1);
+if (useFirebase) {
+const upd = { likes: newLikes }; upd['likedBy/' + userId] = !isLiked;
+postsRef.child(postId).update(upd);
+} else {
+post.likes = newLikes; post.likedBy = post.likedBy || {}; post.likedBy[userId] = !isLiked;
+saveLocalPosts(); updateSticker(postId, post);
+}
+};
+// ===== СЕКРЕТНАЯ ОЧИСТКА =====
+const secretHeader = document.getElementById('secretHeader');
+const clearNav = document.getElementById('clearNav');
+let clickCount = 0, clickTimer = null;
+secretHeader.addEventListener('click', () => {
+clickCount++; clearTimeout(clickTimer);
+if (clickCount >= 2) {
+clearNav.style.display = 'flex';
+clearNav.classList.add('active');
+showToast('РЕЖИМ ПРЕПОДАВАТЕЛЯ АКТИВИРОВАН');
+const password = prompt('Введите пароль преподавателя:');
+const TEACHER_PASSWORD = '0000';
+if (password !== TEACHER_PASSWORD) {
+showToast('НЕВЕРНЫЙ ПАРОЛЬ');
+clearNav.style.display = 'none';
+} else {
+if (confirm('Удалить ВСЕ стикеры? Это действие нельзя отменить!')) {
+if (useFirebase) { postsRef.remove().then(() => showToast('ДОСКА ОЧИЩЕНА')); }
+else {
+postsData = {}; saveLocalPosts();
+container.querySelectorAll('.sticker').forEach(el => el.remove());
+if (emptyState) emptyState.style.display = 'block';
+updateCounts(); showToast('ДОСКА ОЧИЩЕНА');
+}
+}
+clearNav.style.display = 'none';
+}
+clickCount = 0;
+} else {
+clickTimer = setTimeout(() => { clickCount = 0; }, 800);
+}
+});
+clearNav.addEventListener('click', () => {
+const password = prompt('Введите пароль преподавателя:');
+const TEACHER_PASSWORD = '0000';
+if (password !== TEACHER_PASSWORD) { showToast('НЕВЕРНЫЙ ПАРОЛЬ'); return; }
+if (!confirm('Удалить ВСЕ стикеры?')) return;
+if (useFirebase) { postsRef.remove().then(() => showToast('ДОСКА ОЧИЩЕНА')); }
+else {
+postsData = {}; saveLocalPosts();
+container.querySelectorAll('.sticker').forEach(el => el.remove());
+if (emptyState) emptyState.style.display = 'block';
+updateCounts(); showToast('ДОСКА ОЧИЩЕНА');
+}
+});
+// ===== УТИЛИТЫ =====
+function getCategoryEmoji(cat) {
+const map = { 'Общее':'📌','Вопрос':'❓','Идея':'💡','Объявление':'📣','Благодарность':'🙏','Отзыв':'⭐' };
+return map[cat] || '📌';
+}
+function escapeHtml(text) {
+const div = document.createElement('div'); div.textContent = text || ''; return div.innerHTML;
+}
+document.getElementById('textInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.ctrlKey) addPost(); });
+updateCounts();
+</script>
+</body>
+</html>
+</content>
+</write_file>
